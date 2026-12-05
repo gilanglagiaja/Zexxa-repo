@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="id">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Retro Booth</title><link rel="stylesheet" href="style.css"></head>
+<body>
+<div id="timer"></div>
+<section class="screen on" id="home">
+  <h1 id="title">Retro Booth</h1>
+  <p id="info"></p>
+  <button id="start">★ MULAI ★</button>
+</section>
+<section class="screen" id="who">
+  <form id="whoForm" autocomplete="off">
+    <h2>Isi data kamu dulu</h2>
+    <label>Nama<input name="nama" maxlength="30" required></label>
+    <label>Nomor telepon<input name="telp" type="tel" inputmode="numeric" maxlength="20" placeholder="08xxxxxxxxxx" required></label>
+    <p id="whoError"></p>
+    <div class="row"><button type="button" class="alt" id="whoCancel">Batal</button><button>Lanjut →</button></div>
+  </form>
+</section>
+<section class="screen" id="choose"><h2>Pilih frame kamu</h2><div class="row" id="templates"></div><button class="alt" id="cancel">Batal</button></section>
+<section class="screen" id="shoot">
+  <h2 id="shotLabel"></h2>
+  <div class="stage">
+    <div class="cam" id="cam"><video id="video" autoplay playsinline muted></video><div id="count"></div></div>
+    <canvas id="stripLive" title="Ketuk foto di strip untuk memilih atau mengulang"></canvas>
+  </div>
+  <div class="row"><button id="snap">📷 Ambil foto</button><button id="next" disabled>Lanjut hias →</button></div>
+</section>
+<section class="screen" id="decorate">
+  <h2>Hias fotomu</h2>
+  <div class="deco">
+    <figure><canvas id="edit"></canvas><figcaption>Foto</figcaption></figure>
+    <figure id="liveBox"><canvas id="liveEdit"></canvas><figcaption>▶ Video live</figcaption></figure>
+    <div class="panel">
+      <b>Filter</b><div class="row" id="filters"></div>
+      <b>Stiker (ketuk, lalu geser di foto)</b><div class="row" id="stickers"></div>
+      <div class="row"><button class="alt" data-act="big">＋</button><button class="alt" data-act="small">－</button><button class="alt" data-act="rot">⟳</button><button class="alt" data-act="del">🗑</button></div>
+      <button id="finish">Selesai ✔</button>
+    </div>
+  </div>
+</section>
+<section class="screen" id="result">
+  <h2 id="status">Menyimpan…</h2>
+  <div class="deco">
+    <img id="final" alt="Hasil strip">
+    <div class="panel" style="align-items:center">
+      <img id="qr" alt="Kode QR unduhan" hidden>
+      <p id="qrText"></p>
+      <button id="printBtn">🖨 Cetak</button>
+      <button class="alt" id="done" disabled>Sesi baru</button>
+    </div>
+  </div>
+</section>
+<div id="print"></div>
+<script src="templates.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

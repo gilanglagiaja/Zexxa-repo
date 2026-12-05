@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="id">
+<head><meta charset="utf-8"><title>Admin Booth</title><link rel="stylesheet" href="style.css"></head>
+<body><div class="screen on">
+  <h2>Pengaturan booth</h2>
+  <form id="form" class="row">
+    <label>Nama <input name="name" maxlength="40"></label>
+    <label>Menit per sesi <input name="minutes" type="number" min="1" max="60"></label>
+    <label>Hitung mundur (detik) <input name="countdown" type="number" min="3" max="15"></label>
+    <button>Simpan</button>
+  </form>
+  <h2>Tambah desain frame</h2>
+  <p>Upload PNG dengan lubang <b>transparan</b> di tempat foto. Lubangnya terdeteksi otomatis, urut dari atas ke bawah.<br>Bisa pilih banyak file sekaligus: langsung ditambahkan, namanya mengikuti nama file.<br>Ukuran disarankan: 600×1800 (strip) atau 1200×1800 (4×6).</p>
+  <div class="row"><input id="frameName" placeholder="Nama desain"><input id="frameFile" type="file" accept="image/png" multiple><button id="addFrame" disabled>Tambahkan</button></div>
+  <p id="found" style="white-space:pre-line"></p><canvas id="preview" style="max-height:400px;max-width:100%"></canvas>
+  <div class="row" id="frames"></div>
+  <h2>Tambah stiker (PNG)</h2>
+  <input id="stickerFile" type="file" accept="image/png" multiple>
+  <div class="row" id="stickers"></div>
+  <p><a href="/">← Kembali ke booth</a></p>
+</div><script src="admin.js"></script></body>
+</html>

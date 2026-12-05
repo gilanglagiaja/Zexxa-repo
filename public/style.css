@@ -1,0 +1,87 @@
+:root{--krem:#f3e5c8;--kertas:#fffaf0;--coklat:#3b2a20;--merah:#b5472f;--mustard:#d99a2b;--teal:#2f6f6a}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:var(--krem) repeating-linear-gradient(90deg,#0000 0 40px,#b5472f0d 40px 80px);color:var(--coklat);font-family:"Courier New",monospace;display:flex;flex-direction:column;align-items:center}
+h1,h2{font-family:Georgia,"Times New Roman",serif;margin:8px 0;text-align:center}
+h1{font-size:clamp(40px,8vw,84px);color:var(--merah);text-shadow:4px 4px 0 var(--mustard);font-style:italic}
+.screen{display:none;width:min(1200px,100%);padding:20px;flex-direction:column;align-items:center;gap:14px}
+.screen.on{display:flex}
+button,.btn{font:bold 18px "Courier New",monospace;background:var(--merah);color:var(--kertas);border:3px solid var(--coklat);border-radius:10px;padding:12px 22px;box-shadow:4px 4px 0 var(--coklat);cursor:pointer}
+button:active{transform:translate(3px,3px);box-shadow:1px 1px 0 var(--coklat)}
+button:disabled{opacity:.45;cursor:default}
+button.alt{background:var(--kertas);color:var(--coklat)}
+button.sel{background:var(--teal);color:var(--kertas)}
+.row{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;align-items:center}
+#timer{position:fixed;top:12px;right:12px;background:var(--coklat);color:var(--krem);padding:8px 14px;border-radius:8px;font-size:24px;display:none;z-index:5}
+#timer.low{background:var(--merah)}
+.pick{background:var(--kertas);border:3px solid var(--coklat);padding:10px;text-align:center;cursor:pointer;border-radius:6px;width:170px}
+.pick canvas{max-width:100%;max-height:260px}
+.cam{position:relative;width:min(760px,100%);border:10px solid var(--coklat);border-radius:18px;overflow:hidden;background:#000}
+.cam video{width:100%;height:100%;object-fit:cover;transform:scaleX(-1);display:block}
+#count{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:bold 160px Georgia,serif;color:#fff;text-shadow:0 0 20px #000;pointer-events:none}
+.cam.flash::after{content:"";position:absolute;inset:0;background:#fff}
+.stage{display:flex;flex-wrap:wrap;gap:24px;justify-content:center;align-items:center;width:100%}
+#stripLive{max-height:68vh;max-width:100%;box-shadow:0 8px 24px #0005;cursor:pointer}
+figure{margin:0;text-align:center;font-weight:bold;max-width:100%}
+#liveEdit{max-height:72vh;max-width:100%;box-shadow:0 8px 24px #0005}
+.deco{display:flex;gap:24px;flex-wrap:wrap;justify-content:center;align-items:flex-start}
+#edit,#final{max-height:72vh;max-width:100%;box-shadow:0 8px 24px #0005;background:#fff}
+#edit{touch-action:none;cursor:grab}
+#final{max-height:60vh}
+.panel{width:min(420px,100%);display:flex;flex-direction:column;gap:14px}
+.stk{background:var(--kertas);width:72px;height:72px;padding:4px;object-fit:contain;border:2px solid var(--coklat);border-radius:8px;cursor:pointer}
+#qr{width:240px;border:8px solid var(--kertas)}
+input,select{font:16px "Courier New",monospace;padding:8px;border:2px solid var(--coklat);border-radius:6px;background:var(--kertas)}
+#who.on{min-height:100vh;justify-content:center}
+#who h2{margin:0}
+#whoForm{display:flex;flex-direction:column;gap:16px;width:min(460px,100%);background:var(--kertas);border:4px solid var(--coklat);border-radius:18px;box-shadow:10px 10px 0 var(--mustard);padding:32px}
+#whoForm label{display:flex;flex-direction:column;gap:6px;font-weight:bold}
+#whoForm input{font-size:22px;padding:12px}
+#whoError{color:var(--merah);margin:0;text-align:center;font-weight:bold}
+#print{display:none}
+@media print{
+  body{background:#fff;display:block;min-height:0}
+  body>*:not(#print){display:none!important}
+  #print{display:flex;justify-content:center;height:99vh;overflow:hidden}
+  #print img{max-height:100%;max-width:100%;object-fit:contain;min-width:0}
+}
+
+/* Latar tiap halaman: taruh gambar di folder public/bg */
+body:has(#home.on){background:var(--krem) url(bg/home.jpg) center/cover fixed}
+body:has(#who.on){background:var(--krem) url(bg/nama.jpg) center/cover fixed}
+body:has(#choose.on){background:var(--krem) url(bg/pilih.jpg) center/cover fixed}
+body:has(#shoot.on){background:var(--krem) url(bg/foto.jpg) center/cover fixed}
+body:has(#decorate.on){background:var(--krem) url(bg/hias.jpg) center/cover fixed}
+body:has(#result.on){background:var(--krem) url(bg/hasil.jpg) center/cover fixed}
+@media print{body:has(.screen.on){background:#fff}}
+
+/* Tampilan awal bergaya MEMORIA */
+#home h1,#home #info{display:none}
+#start{position:fixed;left:50%;top:calc(50vh + .012 * max(56.25vw,100vh));transform:translate(-50%,-50%);font:bold clamp(18px,1.5vw,30px) Arial,Helvetica,sans-serif;letter-spacing:.35em;white-space:nowrap;background:#fff;color:#111;border:0;border-radius:999px;padding:.7em 2em .7em 2.35em;box-shadow:0 0 0 4px #111,0 0 0 6px #fff;transition:transform .15s}
+#start:hover{transform:translate(-50%,-50%) scale(1.06)}
+#start:active{transform:translate(-50%,-50%) scale(.97);box-shadow:0 0 0 4px #111,0 0 0 6px #fff}
+#who #whoForm{background:#111e;color:#fff;border:2px solid #fff;box-shadow:0 12px 40px #000a;font-family:Arial,Helvetica,sans-serif}
+#who h2{font-family:Arial,Helvetica,sans-serif;letter-spacing:.08em}
+#who input{background:#fff;color:#111;border:0}
+#who button{background:#fff;color:#111;border:2px solid #fff;border-radius:999px;box-shadow:none}
+#who button.alt{background:transparent;color:#fff}
+#who #whoError{color:#ff9d8a}
+
+/* Semua halaman booth bergaya MEMORIA (admin tidak ikut) */
+body:has(#home){color:#fff;font-family:Arial,Helvetica,sans-serif;background-color:#161616}
+body:has(#home):has(#choose.on,#shoot.on,#decorate.on,#result.on){background-color:#161616}
+body:has(#home) h2{background:#111e;color:#fff;font-family:Arial,Helvetica,sans-serif;letter-spacing:.08em;border:1px solid #fff;border-radius:999px;padding:10px 28px}
+body:has(#home) #who h2{background:none;border:0;padding:0}
+body:has(#home) button{font-family:Arial,Helvetica,sans-serif;letter-spacing:.05em;background:#fff;color:#111;border:2px solid #fff;border-radius:999px;box-shadow:0 4px 14px #0008}
+body:has(#home) button.alt{background:#111e;color:#fff}
+body:has(#home) button.sel{background:#fff;color:#111}
+body:has(#home) button:disabled{opacity:.4}
+body:has(#home) #timer{background:#111;color:#fff;border:2px solid #fff}
+body:has(#home) #timer.low{background:#a11d1d}
+body:has(#home) .pick{background:#111e;color:#fff;border:2px solid #fff8;border-radius:14px}
+body:has(#home) .pick:hover{border-color:#fff;transform:scale(1.04)}
+body:has(#home) .cam{border-color:#fff}
+body:has(#home) #decorate .panel,body:has(#home) #result .panel{background:#111e;border:1px solid #fff8;border-radius:18px;padding:18px}
+body:has(#home) figcaption{background:#111e;border-radius:999px;padding:6px 14px;margin-top:8px}
+body:has(#home) .stk{background:#fff;border-color:#fff}
+body:has(#home) #qr{border-color:#fff}
+body:has(#home) #qrText{text-align:center;overflow-wrap:anywhere;margin:0}
