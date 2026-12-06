@@ -7,8 +7,10 @@
     <label>Nama <input name="name" maxlength="40"></label>
     <label>Menit per sesi <input name="minutes" type="number" min="1" max="60"></label>
     <label>Hitung mundur (detik) <input name="countdown" type="number" min="3" max="15"></label>
+    <label>Alamat untuk QR <select name="ip"></select></label>
     <button>Simpan</button>
   </form>
+  <p id="qrInfo"></p>
   <h2>Tambah desain frame</h2>
   <p>Upload PNG dengan lubang <b>transparan</b> di tempat foto. Lubangnya terdeteksi otomatis, urut dari atas ke bawah.<br>Bisa pilih banyak file sekaligus: langsung ditambahkan, namanya mengikuti nama file.<br>Ukuran disarankan: 600×1800 (strip) atau 1200×1800 (4×6).</p>
   <div class="row"><input id="frameName" placeholder="Nama desain"><input id="frameFile" type="file" accept="image/png" multiple><button id="addFrame" disabled>Tambahkan</button></div>

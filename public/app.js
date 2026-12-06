@@ -108,18 +108,43 @@ $('whoForm').onsubmit = async (e) => {
   S = { name, phone, shots: [], clips: [], stickers: [], filter: 'none', selected: null, active: 0, busy: false };
   const box = $('templates');
   box.textContent = '';
-  for (const t of (config.frames.length ? config.frames : BUILTIN)) {
+  let n = 0, group;
+  const frames = [...(config.frames.length ? config.frames : BUILTIN)].sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
+  for (const t of frames) {
     const card = Object.assign(document.createElement('div'), { className: 'pick' });
     const c = makeCanvas(t.width, t.height);
     const overlay = t.url ? await loadImage(t.url) : null;
     compose(c.getContext('2d'), t, [], 'none', [], overlay);
     card.append(c, Object.assign(document.createElement('div'), { textContent: `${t.name} (${t.slots.length} foto)` }));
-    card.onclick = () => chooseTemplate(t, overlay);
-    box.append(card);
+    card.onclick = () => { if (!swiped) chooseTemplate(t, overlay); };
+    if (n++ % 3 === 0) box.append(group = Object.assign(document.createElement('div'), { className: 'page' }));
+    group.append(card);
   }
+  goPage(0);
   show('choose');
 };
 $('cancel').onclick = reset;
+
+// geser (sentuh atau tarik mouse): 3 frame per halaman
+let page = 0, swipeX = null, swiped = false;
+function goPage(n) {
+  const total = $('templates').children.length;
+  page = Math.min(total - 1, Math.max(0, n));
+  $('templates').style.transform = `translateX(${-100 * page}%)`;
+  $('pageInfo').textContent = `${page + 1} / ${total}`;
+  $('prevPage').disabled = page === 0;
+  $('nextPage').disabled = page === total - 1;
+}
+$('prevPage').onclick = () => goPage(page - 1);
+$('nextPage').onclick = () => goPage(page + 1);
+$('viewport').onpointerdown = (e) => { swipeX = e.clientX; swiped = false; };
+window.addEventListener('pointerup', (e) => {
+  if (swipeX === null) return;
+  const moved = e.clientX - swipeX;
+  swipeX = null;
+  if (Math.abs(moved) > 40) { swiped = true; goPage(page + (moved < 0 ? 1 : -1)); }
+});
+window.addEventListener('pointercancel', () => { swipeX = null; });
 
 function chooseTemplate(t, overlay) {
   S.t = t; S.overlay = overlay;
@@ -291,6 +316,28 @@ document.querySelectorAll('[data-act]').forEach((b) => b.onclick = () => {
   draw();
 });
 
+// ---------- lembar cetak 4R (4x6 inci, 300 dpi) ----------
+// Strip dipasang dua rangkap berdampingan lalu digunting di garis tengah.
+function sheet4R(strip, c = makeCanvas(1200, 1800)) {
+  const x = c.getContext('2d');
+  x.setTransform(c.width / 1200, 0, 0, c.height / 1800, 0, 0);
+  x.fillStyle = '#fff';
+  x.fillRect(0, 0, 1200, 1800);
+  const ratio = strip.width / strip.height;
+  const narrow = ratio < 0.45;
+  const cell = narrow ? 600 : 1200;
+  // ukuran yang hampir pas ditarik penuh, selain itu dipasang utuh dengan tepi putih
+  const stretch = Math.abs(ratio / (cell / 1800) - 1) < 0.08;
+  const scale = Math.min(cell / strip.width, 1800 / strip.height);
+  const w = stretch ? cell : strip.width * scale, h = stretch ? 1800 : strip.height * scale;
+  for (let i = 0; i < (narrow ? 2 : 1); i++) x.drawImage(strip, i * cell + (cell - w) / 2, (1800 - h) / 2, w, h);
+  if (narrow) {
+    x.strokeStyle = '#999'; x.lineWidth = 2; x.setLineDash([14, 10]);
+    x.beginPath(); x.moveTo(600, 0); x.lineTo(600, 1800); x.stroke();
+  }
+  return c;
+}
+
 // ---------- simpan ----------
 async function upload(id, name, blob) {
   await api(`/api/session/${id}/${name}`, { method: 'PUT', headers: { 'Content-Type': 'application/octet-stream' }, body: blob });
@@ -311,7 +358,8 @@ async function finish() {
   });
   const strip = makeCanvas(session.t.width, session.t.height);
   compose(strip.getContext('2d'), session.t, session.shots, session.filter, session.stickers, session.overlay);
-  $('final').src = strip.toDataURL('image/jpeg', 0.93);
+  session.sheet = sheet4R(strip);
+  $('final').src = session.sheet.toDataURL('image/jpeg', 0.95);
   $('qr').hidden = true; $('qrText').textContent = ''; $('done').disabled = true;
   show('result');
   await save(session, strip);
@@ -326,6 +374,7 @@ async function save(session, strip) {
       body: JSON.stringify({ name: session.name, phone: session.phone }),
     });
     await upload(id, 'strip.jpg', await blobOf(strip));
+    await upload(id, 'cetak-4R.jpg', await blobOf(session.sheet));
     for (let i = 0; i < session.shots.length; i++) await upload(id, `foto-${i + 1}.jpg`, await blobOf(session.shots[i]));
     $('status').textContent = 'Membuat video live…';
     let videoNote = '';
@@ -349,10 +398,15 @@ async function save(session, strip) {
 async function liveVideo(session) {
   if (!window.MediaRecorder || !session.clips.some(Boolean)) return null;
   const players = await loadPlayers(session);
-  const t = session.t, scale = Math.min(1, 1280 / t.height);
-  const even = (n) => Math.round(n / 2) * 2;
-  const c = makeCanvas(even(t.width * scale), even(t.height * scale)), x = c.getContext('2d');
-  const frame = () => { x.setTransform(c.width / t.width, 0, 0, c.height / t.height, 0, 0); compose(x, t, withPhotos(session, players), session.filter, session.stickers, session.overlay); };
+  // tiap frame video: gambar satu strip, lalu susun jadi lembar 4R (2 strip) seperti fotonya
+  const t = session.t, scale = Math.min(1, 1200 / t.height);
+  const strip = makeCanvas(Math.round(t.width * scale), Math.round(t.height * scale)), x = strip.getContext('2d');
+  const c = makeCanvas(800, 1200);
+  const frame = () => {
+    x.setTransform(strip.width / t.width, 0, 0, strip.height / t.height, 0, 0);
+    compose(x, t, withPhotos(session, players), session.filter, session.stickers, session.overlay);
+    sheet4R(strip, c);
+  };
   frame();
   const chunks = [], rec = recorder(c.captureStream(30), chunks);
   const loop = setInterval(frame, 33);
@@ -367,9 +421,7 @@ $('finish').onclick = finish;
 
 $('printBtn').onclick = async () => {
   const box = $('print'); box.textContent = '';
-  // strip sempit dicetak dua rangkap berdampingan (pas untuk kertas 4x6)
-  const copies = S.t.width / S.t.height < 0.45 ? 2 : 1;
-  for (let i = 0; i < copies; i++) box.append(await loadImage($('final').src));
+  box.append(await loadImage($('final').src));
   window.print();
 };
 

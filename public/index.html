@@ -17,7 +17,12 @@
     <div class="row"><button type="button" class="alt" id="whoCancel">Batal</button><button>Lanjut →</button></div>
   </form>
 </section>
-<section class="screen" id="choose"><h2>Pilih frame kamu</h2><div class="row" id="templates"></div><button class="alt" id="cancel">Batal</button></section>
+<section class="screen" id="choose">
+  <div id="picker">
+    <div id="viewport"><div id="templates"></div></div>
+    <div id="pickNav"><button id="prevPage" aria-label="Sebelumnya">‹</button><button class="alt" id="cancel">Batal</button><span id="pageInfo"></span><button id="nextPage" aria-label="Berikutnya">›</button></div>
+  </div>
+</section>
 <section class="screen" id="shoot">
   <h2 id="shotLabel"></h2>
   <div class="stage">

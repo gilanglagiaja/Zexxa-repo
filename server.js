@@ -19,14 +19,23 @@ const settings = () => {
   catch { return { ...DEFAULTS }; }
 };
 
-// Alamat Wi-Fi komputer ini, dipakai untuk isi QR
+// Alamat jaringan komputer ini, dipakai untuk isi QR. Yang paling mungkin Wi-Fi ada di urutan pertama.
+function addresses() {
+  const score = ({ name, ip }) =>
+    (/wi-?fi|wlan|wireless/i.test(name) ? 4 : 0) +
+    (ip.startsWith('192.168.') ? 2 : 0) -
+    (/virtual|vmware|vethernet|vbox|docker|wsl|hamachi|radmin|zerotier|tailscale|vpn|bluetooth/i.test(name) ? 10 : 0) -
+    (ip.startsWith('192.168.56.') || ip.startsWith('169.254.') ? 10 : 0);
+  return Object.entries(os.networkInterfaces())
+    .flatMap(([name, list]) => list.filter((i) => i.family === 'IPv4' && !i.internal).map((i) => ({ name, ip: i.address })))
+    .sort((a, b) => score(b) - score(a));
+}
+// Pilihan di admin hanya dipakai kalau alamat itu memang ada di komputer ini
 function lanIp() {
   if (process.env.HOST_IP) return process.env.HOST_IP;
-  const all = Object.entries(os.networkInterfaces())
-    .filter(([name]) => !/virtual|vmware|vethernet|docker|wsl|loopback/i.test(name))
-    .flatMap(([, list]) => list)
-    .filter((i) => i.family === 'IPv4' && !i.internal);
-  return (all.find((i) => i.address.startsWith('192.168.')) || all[0])?.address || 'localhost';
+  const all = addresses();
+  const chosen = settings().ip;
+  return (all.find((a) => a.ip === chosen) || all[0])?.ip || 'localhost';
 }
 
 // Booth dan admin hanya boleh diakses dari komputer booth.
@@ -47,7 +56,7 @@ app.use('/api', (req, res, next) => {
 const raw = express.raw({ type: 'application/octet-stream', limit: '100mb' });
 const json = express.json({ limit: '30mb' });
 const SESSION_ID = /^\d{8}-\d{6}-[a-f0-9]{12}$/;
-const FILE_NAME = /^(strip\.jpg|foto-\d{1,2}\.jpg|live\.(mp4|webm))$/;
+const FILE_NAME = /^(strip\.jpg|cetak-4R\.jpg|foto-\d{1,2}\.jpg|live\.(mp4|webm))$/;
 const ASSET_ID = /^[a-f0-9]{12}$/;
 const newId = () => crypto.randomBytes(6).toString('hex');
 const pngBuffer = (dataUrl) => {
@@ -60,7 +69,7 @@ app.get('/api/config', (req, res) => {
     .map((f) => JSON.parse(fs.readFileSync(path.join(FRAMES, f), 'utf8')));
   const stickers = fs.readdirSync(STICKERS).filter((f) => f.endsWith('.png'))
     .map((f) => ({ id: f.slice(0, -4), url: `/stickers/${f}` }));
-  res.json({ settings: settings(), frames, stickers });
+  res.json({ settings: settings(), frames, stickers, addresses: addresses(), qrIp: lanIp() });
 });
 
 app.post('/api/settings', json, (req, res) => {
@@ -70,6 +79,7 @@ app.post('/api/settings', json, (req, res) => {
     name: String(b.name || DEFAULTS.name).slice(0, 40),
     minutes: clamp(b.minutes, 1, 60, 5),
     countdown: clamp(b.countdown, 3, 15, 5),
+    ip: addresses().some((a) => a.ip === b.ip) ? b.ip : '',
   };
   fs.writeFileSync(SETTINGS, JSON.stringify(next, null, 2));
   res.json(next);

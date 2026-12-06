@@ -113,6 +113,10 @@ function list(box, kind, items) {
 async function refresh() {
   const c = await api('/api/config');
   for (const k of ['name', 'minutes', 'countdown']) $('form').elements[k].value = c.settings[k];
+  const select = $('form').elements.ip;
+  select.replaceChildren(new Option('Otomatis', ''), ...c.addresses.map((a) => new Option(`${a.name}: ${a.ip}`, a.ip)));
+  select.value = c.addresses.some((a) => a.ip === c.settings.ip) ? c.settings.ip : '';
+  $('qrInfo').textContent = `QR sekarang memakai alamat ${c.qrIp}`;
   list($('frames'), 'frames', c.frames);
   list($('stickers'), 'stickers', c.stickers);
 }
@@ -120,5 +124,6 @@ $('form').onsubmit = async (e) => {
   e.preventDefault();
   await api('/api/settings', 'POST', Object.fromEntries(new FormData($('form'))));
   alert('Tersimpan');
+  refresh();
 };
 refresh();
