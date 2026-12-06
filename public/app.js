@@ -4,6 +4,7 @@ const FILTERS = [
   ['Pudar 70an', 'sepia(.35) saturate(1.3) contrast(.9) brightness(1.08)'], ['Hangat', 'sepia(.2) saturate(1.5)'],
   ['Noir', 'grayscale(1) contrast(1.6) brightness(.9)'],
 ];
+const CLIP_SECONDS = 3; // lama video live yang direkam setelah foto dijepret
 let config, stream, S = null, tick;
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -239,14 +240,20 @@ const stopRecorder = (r) => new Promise((ok) => { r.onstop = ok; r.stop(); });
 $('snap').onclick = async () => {
   const session = S, i = S.active;
   S.busy = true; $('snap').disabled = $('next').disabled = true;
-  const chunks = [], rec = recorder(stream, chunks);
-  rec?.start();
   for (let n = config.settings.countdown; n > 0; n--) { $('count').textContent = n; await wait(1000); }
   $('count').textContent = '';
   const v = $('video'), c = makeCanvas(v.videoWidth, v.videoHeight), x = c.getContext('2d');
   x.translate(c.width, 0); x.scale(-1, 1); x.drawImage(v, 0, 0);
   $('cam').classList.add('flash'); setTimeout(() => $('cam').classList.remove('flash'), 120);
-  if (rec) { await stopRecorder(rec); session.clips[i] = new Blob(chunks, { type: rec.mimeType }); }
+  // setelah foto dijepret, lanjut rekam untuk video live
+  const chunks = [], rec = recorder(stream, chunks);
+  if (rec) {
+    rec.start();
+    for (let n = CLIP_SECONDS; n > 0; n--) { $('count').innerHTML = `<span class="rec">● REKAM ${n}</span>`; await wait(1000); }
+    $('count').textContent = '';
+    await stopRecorder(rec);
+    session.clips[i] = new Blob(chunks, { type: rec.mimeType });
+  }
   session.shots[i] = c;
   session.busy = false; $('snap').disabled = false;
   const empty = session.t.slots.findIndex((_, n) => !session.shots[n]);
@@ -411,7 +418,7 @@ async function liveVideo(session) {
   const chunks = [], rec = recorder(c.captureStream(30), chunks);
   const loop = setInterval(frame, 33);
   rec.start();
-  await wait(config.settings.countdown * 1000);
+  await wait(CLIP_SECONDS * 1000);
   await stopRecorder(rec);
   clearInterval(loop);
   releasePlayers(players);
